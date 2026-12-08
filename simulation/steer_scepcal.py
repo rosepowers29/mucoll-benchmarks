@@ -1,0 +1,44 @@
+"""ddsim steering for MAIA with the SCEPCal crystal ECal (k4geo MuColl/MAIA/compact/MAIA_v0_SCEPCal).
+
+Everything is taken from steer_baseline.py (in the same directory); this file only adds what SCEPCal needs:
+  - the SCEPCal sensitive-detector action, which writes three collections:
+      SCEPCal_MainEdep    energy deposits (with MC-truth contributions)
+      SCEPCal_MainScounts scintillation photo-electrons, parametrized from edep (stored in the energy field)
+      SCEPCal_MainCcounts Cherenkov photo-electrons (stored in the energy field)
+  - no energy filter on SCEPCal, so the SD action sees the (zero-edep) Cherenkov photons
+  - Cherenkov + optical-photon physics. Only PbWO has a refractive index in this geometry, and the
+    SD action kills each photon on its first step, so the CPU overhead is limited to photon creation.
+
+Usage:
+  export MUCOLL_GEO=<k4geo>/MuColl/MAIA/compact/MAIA_v0_SCEPCal/MAIA_v0_SCEPCal.xml
+  ddsim --steeringFile simulation/steer_scepcal.py --inputFiles gen.edm4hep.root --outputFile sim.edm4hep.root
+"""
+import os
+
+# ddsim runs this file with SIM bound to the simulation object, whose steeringFile is this file
+_baseline = os.path.join(os.path.dirname(os.path.abspath(SIM.steeringFile)), "steer_baseline.py")
+exec(compile(open(_baseline).read(), _baseline, "exec"))
+
+SIM.action.mapActions["SCEPCal_MainLayer"] = "SCEPCal_MainSDAction"
+SIM.filter.mapDetFilter["SCEPCal_MainLayer"] = ""
+
+
+def setupCerenkov(kernel):
+    # Same settings as k4geo/example/SteeringFile_IDEA_o2_v01.py
+    from DDG4 import PhysicsList
+
+    seq = kernel.physicsList()
+    cerenkov = PhysicsList(kernel, "Geant4CerenkovPhysics/CerenkovPhys")
+    cerenkov.MaxNumPhotonsPerStep = 1000
+    cerenkov.VerboseLevel = 0
+    cerenkov.enableUI()
+    seq.adopt(cerenkov)
+    ph = PhysicsList(kernel, "Geant4OpticalPhotonPhysics/OpticalGammaPhys")
+    ph.addParticleConstructor("G4OpticalPhoton")
+    ph.VerboseLevel = 0
+    ph.enableUI()
+    seq.adopt(ph)
+    return None
+
+
+SIM.physics.setupUserPhysics(setupCerenkov)
