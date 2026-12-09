@@ -162,6 +162,24 @@ def outlines_3d():
 # ---------------------------------------------------------------------------------------------
 # Reading events
 # ---------------------------------------------------------------------------------------------
+def collection_kind(coll):
+    """'calo', 'tracker', 'mc' or None. Uses the Python class name first: depending on the cppyy version,
+    getTypeName() returns a std::string_view whose str() is not the plain type name."""
+    labels = []
+    for get in (lambda: type(coll).__name__, lambda: getattr(type(coll), "__cpp_name__", ""),
+                lambda: bytes(coll.getTypeName()).decode(), lambda: str(coll.getTypeName())):
+        try:
+            labels.append(str(get()))
+        except Exception:
+            pass
+    label = " ".join(labels)
+    for key, kind in (("SimCalorimeterHitCollection", "calo"), ("SimTrackerHitCollection", "tracker"),
+                      ("MCParticleCollection", "mc")):
+        if key in label:
+            return kind, label
+    return None, label
+
+
 def read_events(path, wanted, mc_ecut, mc_max):
     from podio.root_io import Reader
 
@@ -172,22 +190,33 @@ def read_events(path, wanted, mc_ecut, mc_max):
         if wanted and i not in wanted:
             continue
         ev = {"index": i, "calo": {}, "tracker": [], "mc": []}
+        found, skipped = [], []
         for name in frame.getAvailableCollections():
+            name = str(name)
             coll = frame.get(name)
-            ctype = str(coll.getTypeName())
-            if ctype == "edm4hep::SimCalorimeterHitCollection":
+            kind, label = collection_kind(coll)
+            if kind is None:
+                skipped.append(name)
+                continue
+            found.append(f"{name}[{len(coll)}]")
+            if kind == "calo":
                 ev["calo"][name] = [(h.getPosition().x, h.getPosition().y, h.getPosition().z, h.getEnergy(),
                                      h.getCellID()) for h in coll]
-            elif ctype == "edm4hep::SimTrackerHitCollection":
+            elif kind == "tracker":
                 ev["tracker"] += [(h.getPosition().x, h.getPosition().y, h.getPosition().z, h.getEDep(), name)
                                   for h in coll]
-            elif ctype == "edm4hep::MCParticleCollection" and name == "MCParticles":
+            elif kind == "mc" and name == "MCParticles":
                 parts = [p for p in coll if p.getEnergy() >= mc_ecut or p.getGeneratorStatus() == 1]
                 parts.sort(key=lambda p: -p.getEnergy())
                 for p in parts[:mc_max]:
                     v, e = p.getVertex(), p.getEndpoint()
                     ev["mc"].append(dict(pdg=p.getPDG(), E=p.getEnergy(), gen=p.getGeneratorStatus(),
                                          q=p.getCharge(), v=(v.x, v.y, v.z), e=(e.x, e.y, e.z)))
+        print(f"event {i}: drawing {', '.join(found) or 'NOTHING'}")
+        if not found:
+            print(f"  collections present but not recognised: {', '.join(skipped)}")
+            print(f"  e.g. type label for {skipped[0] if skipped else '?'}: "
+                  f"{collection_kind(frame.get(skipped[0]))[1] if skipped else '?'}")
         out.append(ev)
         if not wanted and len(out) >= 3:
             break
