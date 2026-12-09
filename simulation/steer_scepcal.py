@@ -1,10 +1,11 @@
 """ddsim steering for MAIA with the SCEPCal crystal ECal (k4geo MuColl/MAIA/compact/MAIA_v0_SCEPCal).
 
 Everything is taken from steer_baseline.py (in the same directory); this file only adds what SCEPCal needs:
-  - the SCEPCal sensitive-detector action, which writes three collections:
-      SCEPCal_MainEdep    energy deposits (with MC-truth contributions)
-      SCEPCal_MainScounts scintillation photo-electrons, parametrized from edep (stored in the energy field)
-      SCEPCal_MainCcounts Cherenkov photo-electrons (stored in the energy field)
+  - the SCEPCal sensitive-detector action for the SCEPCal_Barrel and SCEPCal_Endcap detectors, which writes
+    three collections per readout (SCEPCal_MainBarrel* and SCEPCal_MainEndcap*):
+      ...Edep    energy deposits (with MC-truth contributions)
+      ...Scounts scintillation photo-electrons, parametrized from edep (stored in the energy field)
+      ...Ccounts Cherenkov photo-electrons (stored in the energy field)
   - no energy filter on SCEPCal, so the SD action sees the (zero-edep) Cherenkov photons
   - Cherenkov + optical-photon physics. Only PbWO has a refractive index in this geometry, and the
     SD action kills each photon on its first step, so the CPU overhead is limited to photon creation.
@@ -28,8 +29,9 @@ exec(compile(open(_baseline).read(), _baseline, "exec"))
 # --inputFiles or --enableGun instead.
 SIM.inputFiles = []
 
-SIM.action.mapActions["SCEPCal_MainLayer"] = "SCEPCal_MainSDAction"
-SIM.filter.mapDetFilter["SCEPCal_MainLayer"] = ""
+# ddsim matches these keys as case-insensitive substrings of the detector names (SCEPCal_Barrel, SCEPCal_Endcap)
+SIM.action.mapActions["SCEPCal_"] = "SCEPCal_MainSDAction"
+SIM.filter.mapDetFilter["SCEPCal_"] = ""
 
 
 def setupCerenkov(kernel):
