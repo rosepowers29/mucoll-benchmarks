@@ -12,12 +12,21 @@ Everything is taken from steer_baseline.py (in the same directory); this file on
 Usage:
   export MUCOLL_GEO=<k4geo>/MuColl/MAIA/compact/MAIA_v0_SCEPCal/MAIA_v0_SCEPCal.xml
   ddsim --steeringFile simulation/steer_scepcal.py --inputFiles gen.edm4hep.root --outputFile sim.edm4hep.root
+or, with the particle gun (the baseline gun is isotropic, so fix the direction with theta/phi ranges):
+  ddsim --steeringFile simulation/steer_scepcal.py --enableGun --gun.particle e- --gun.energy "10*GeV" \
+        --gun.thetaMin "90*deg" --gun.thetaMax "90*deg" --gun.phiMin "0.3*deg" --gun.phiMax "0.3*deg" \
+        -N 20 --outputFile sim.edm4hep.root
 """
 import os
 
 # ddsim runs this file with SIM bound to the simulation object, whose steeringFile is this file
 _baseline = os.path.join(os.path.dirname(os.path.abspath(SIM.steeringFile)), "steer_baseline.py")
 exec(compile(open(_baseline).read(), _baseline, "exec"))
+
+# The baseline defaults to inputFiles = ["gen_output.edm4hep.root"], which ddsim cannot clear from the command
+# line (--inputFiles needs at least one file), so particle-gun runs would fail. Take the input from
+# --inputFiles or --enableGun instead.
+SIM.inputFiles = []
 
 SIM.action.mapActions["SCEPCal_MainLayer"] = "SCEPCal_MainSDAction"
 SIM.filter.mapDetFilter["SCEPCal_MainLayer"] = ""
