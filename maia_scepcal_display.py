@@ -279,16 +279,23 @@ def event_figures(ev):
 
     calo = ev["calo"]
     summary = []
-    if "SCEPCal_MainScounts" in calo:
-        s = calo["SCEPCal_MainScounts"]
+
+    def scepcal(suffix):
+        # SCEPCal_Main<suffix> (single detector) or SCEPCal_MainBarrel<suffix> + SCEPCal_MainEndcap<suffix>
+        names = [n for n in calo if n.startswith("SCEPCal_Main") and n.endswith(suffix)]
+        return [h for n in names for h in calo[n]] if names else None
+
+    s = scepcal("Scounts")
+    if s is not None:
         add(scepcal_trace("SCEPCal S", s, "Viridis", "S counts", True, True))
         summary.append(f"SCEPCal S = {sum(h[3] for h in s):.0f} (S/2000 = {sum(h[3] for h in s) / 2000:.2f} GeV)")
-    if "SCEPCal_MainCcounts" in calo:
-        c = calo["SCEPCal_MainCcounts"]
+    c = scepcal("Ccounts")
+    if c is not None:
         add(scepcal_trace("SCEPCal C", c, "Blues", "C counts", False, False))
         summary.append(f"C = {sum(h[3] for h in c):.0f}")
-    if "SCEPCal_MainEdep" in calo:
-        add(scepcal_trace("SCEPCal Edep", calo["SCEPCal_MainEdep"], "Reds", "GeV", False, False))
+    e = scepcal("Edep")
+    if e is not None:
+        add(scepcal_trace("SCEPCal Edep", e, "Reds", "GeV", False, False))
     for group, key, color in (("HCal hits", "HCal", "#f4a261"), ("Yoke hits", "Yoke", "#8d6e63")):
         hits = [h for name, hs in calo.items() if key in name for h in hs]
         if hits:
