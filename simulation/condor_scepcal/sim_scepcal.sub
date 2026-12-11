@@ -1,0 +1,44 @@
+# Condor submit for ddsim through MAIA_v0_SCEPCal (sim_scepcal_run.sh), one job per line of a job list
+# made by make_sim_jobs.py. Submit from this directory, e.g.
+#   condor_submit -a tag=bib_mp -a jobs=jobs_bib_mp.txt -a outdir=out_bib_mp sim_scepcal.sub
+# Job list columns: input output skip nevents seed [extra ddsim args, rest of the line].
+# Options (-a name=value):
+#   outdir    where the outputs land, relative to this directory (must exist; default .)
+#   cerenkov  0 to switch off Cherenkov/optical physics (default 1)
+#   image     container image; must be the one the k4geo fork was built in
+universe=Vanilla
+image = $(image:/cvmfs/unpacked.cern.ch/ghcr.io/muoncollidersoft/mucoll-sim-ubuntu24:v3.1-amd64/)
++SingularityImage = "$(image)"
+Requirements = ( HAS_SINGULARITY ) && ( HAS_CVMFS_unpacked_cern_ch ) && ( !regexp("^n[0-9]+[.]cluster$", Machine) )
+
+tag = $(tag:scepcal_sim)
+outdir = $(outdir:.)
+cerenkov = $(cerenkov:1)
+
+log = job_$(tag)_$(Cluster)_$(Process).log
+error = job_$(tag)_$(Cluster)_$(Process).err
+output = job_$(tag)_$(Cluster)_$(Process).out
+
+stream_output = True
+
+executable = sim_scepcal_run.sh
+arguments = $(inputfile) $(outputfile) $(skip) $(nevents) $(seed) $(extra)
+environment = "SCEPCAL_CERENKOV=$(cerenkov)"
+
++JobDurationCategory = "Long"
+
+request_cpus = 1
+# 8 GB first; a job held for exceeding memory (HoldReasonCode 34) is released automatically, up to
+# 3 starts, asking for 2x its measured peak usage (MemoryUsage, MB) each time.
+request_memory = ifThenElse(MemoryUsage =!= undefined, MAX({2 * MemoryUsage, 8192}), 8192)
+periodic_release = (HoldReasonCode == 34) && (NumJobStarts < 3)
+request_disk = 20GB
+
+# inputfile: a path relative to this directory, an absolute path, or a URL Condor can fetch (e.g. osdf://)
+transfer_input_files = scepcal_tar.tar.gz, $(inputfile)
+should_transfer_files = YES
+when_to_transfer_output = ON_EXIT
+transfer_output_files = $(outputfile)
+transfer_output_remaps = "$(outputfile) = $(outdir)/$(outputfile)"
+
+queue inputfile, outputfile, skip, nevents, seed, extra from $(jobs)

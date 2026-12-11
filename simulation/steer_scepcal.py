@@ -52,4 +52,9 @@ def setupCerenkov(kernel):
     return None
 
 
-SIM.physics.setupUserPhysics(setupCerenkov)
+# SCEPCAL_CERENKOV=0 in the environment skips the optical physics (the *Ccounts collections then stay empty).
+# Every Cherenkov photon in PbWO is a Geant4 track, so this is the main extra cost for high-occupancy (BIB) events.
+if os.environ.get("SCEPCAL_CERENKOV", "1") != "0":
+    SIM.physics.setupUserPhysics(setupCerenkov)
+else:
+    print("steer_scepcal.py: SCEPCAL_CERENKOV=0, Cherenkov/optical physics NOT enabled")
