@@ -7,8 +7,8 @@
 #   cerenkov  0 to switch off Cherenkov/optical physics (default 1)
 #   image     container image; must be the one the k4geo fork was built in
 universe=Vanilla
-image = $(image:/cvmfs/unpacked.cern.ch/ghcr.io/muoncollidersoft/mucoll-sim-ubuntu24:v3.1-amd64/)
-+SingularityImage = "$(image)"
+#image = $(image:/cvmfs/unpacked.cern.ch/ghcr.io/muoncollidersoft/mucoll-sim-ubuntu24:v3.4-amd64/)
++SingularityImage = "/cvmfs/unpacked.cern.ch/ghcr.io/muoncollidersoft/mucoll-sim-ubuntu24:v3.3-amd64/"
 Requirements = ( HAS_SINGULARITY ) && ( HAS_CVMFS_unpacked_cern_ch ) && ( !regexp("^n[0-9]+[.]cluster$", Machine) )
 
 tag = $(tag:scepcal_sim)
