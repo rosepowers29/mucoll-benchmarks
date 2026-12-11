@@ -4,10 +4,10 @@
 One job per input file (all its events):
   python make_sim_jobs.py --input /path/to/bib_mp/*.edm4hep.root --tag bib_mp \\
       --seed-offset 1000000 -o jobs_bib_mp.txt
-Split files into event ranges (each file must hold --events-per-file events, e.g. files written with
-fluka_to_edm4hep.py --split):
-  python make_sim_jobs.py --input bib_mp_*.edm4hep.root --events-per-file 500 --events-per-job 50 \\
-      --tag bib_mp --seed-offset 1000000 -o jobs_bib_mp.txt
+Split files into event ranges (e.g. files written with fluka_to_edm4hep.py --split); 'auto' counts the
+events of each file with podio, so run it inside the container:
+  python make_sim_jobs.py --input ../../converted_flukabib_mp.edm4hep.root --events-per-file auto \\
+      --events-per-job 100 --tag bib_mp --seed-offset 1000000 -o jobs_bib_mp.txt
 
 Line format: input output skip nevents seed [extra]. Outputs are <tag>_<input stem>[_<range>].edm4hep.root.
 Seeds are seed_offset + job number, so give every job list its own --seed-offset block (e.g. multiples
@@ -25,13 +25,20 @@ def stem(path):
     return re.sub(r"(\.edm4hep)?\.(root|slcio|hepmc3?|hepevt|stdhep)$", "", name)
 
 
+def count_events(path):
+    from podio.root_io import Reader
+
+    return len(Reader(path).get("events"))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--input", nargs="+", required=True,
                     help="input files: paths relative to the submit directory, absolute paths, or URLs (osdf://...)")
     ap.add_argument("--tag", required=True, help="output name prefix")
     ap.add_argument("--seed-offset", type=int, required=True, help="first seed; use a distinct block per job list")
-    ap.add_argument("--events-per-file", type=int, help="events in each input file (needed to split files)")
+    ap.add_argument("--events-per-file", help="events in each input file (needed to split files), or 'auto' "
+                    "to count them with podio (local files; run inside the container)")
     ap.add_argument("--events-per-job", type=int, help="split each file into jobs of this many events")
     ap.add_argument("--extra", default="", help="further ddsim arguments, appended to every line")
     ap.add_argument("-o", "--output", required=True)
@@ -43,11 +50,13 @@ def main():
     lines = []
     for inp in args.input:
         if args.events_per_job:
-            nchunks = -(-args.events_per_file // args.events_per_job)
+            n_file = count_events(inp) if args.events_per_file == "auto" else int(args.events_per_file)
+            print(f"{inp}: {n_file} events")
+            nchunks = -(-n_file // args.events_per_job)
             width = max(2, len(str(nchunks - 1)))
             for k in range(nchunks):
                 skip = k * args.events_per_job
-                n = min(args.events_per_job, args.events_per_file - skip)
+                n = min(args.events_per_job, n_file - skip)
                 lines.append((inp, f"{args.tag}_{stem(inp)}_{k:0{width}d}.edm4hep.root", skip, n))
         else:
             lines.append((inp, f"{args.tag}_{stem(inp)}.edm4hep.root", 0, -1))

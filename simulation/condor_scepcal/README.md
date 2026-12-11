@@ -31,7 +31,10 @@ condor_submit -a tag=bib_mm -a jobs=jobs_bib_mm.txt -a outdir=out_bib_mm sim_sce
 ```
 
 If a whole file takes too long, split it into event ranges with `--events-per-file N --events-per-job K`.
-This only makes sense for files holding many events, such as those written with `fluka_to_edm4hep.py --split`.
+`--events-per-file auto` counts each file's events with podio, so it needs the stack, e.g. inside the
+container. Every job transfers the whole input file, so keep the number of jobs per file reasonable.
+Splitting only makes sense for files holding many events, such as those written with
+`fluka_to_edm4hep.py --split`.
 
 ## Notes
 
