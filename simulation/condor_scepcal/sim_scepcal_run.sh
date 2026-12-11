@@ -6,7 +6,7 @@
 #            Condor (only its basename is used)
 #   OUTPUT   output file name, written to the job directory
 #   SKIP     events of INPUT to skip (--skipNEvents)
-#   NEVENTS  events to simulate (--numberOfEvents; -1 = all remaining)
+#   NEVENTS  events to simulate (--numberOfEvents; -1 = all remaining; 0 is rejected by ddsim)
 #   SEED     Geant4 seed (--random.seed); steer_baseline.py sets enableEventSeed, so each event's seed
 #            comes from (seed, event, run): reproducible
 # environment: SCEPCAL_CERENKOV=0 disables the Cherenkov/optical physics (see steer_scepcal.py)
@@ -19,8 +19,9 @@ echo "<<<Singularity ENVIRONMENT:" $SINGULARITY_NAME
 input="$PWD/$(basename "$1")"; output=$2; skip=$3; nevents=$4; seed=$5
 shift 5
 int='^[0-9]+$'
-if [[ ! -f "$input" || -z "$output" || ! "$skip" =~ $int || ! "$nevents" =~ ^-?[0-9]+$ || ! "$seed" =~ $int ]]; then
-    echo "usage: sim_scepcal_run.sh INPUT OUTPUT SKIP NEVENTS SEED [extra]; got '$input' '$output' '$skip' '$nevents' '$seed'"
+# NEVENTS: -1 or >= 1 (ddsim's batch mode treats --numberOfEvents 0 as "not set" and aborts)
+if [[ ! -f "$input" || -z "$output" || ! "$skip" =~ $int || ! "$nevents" =~ ^(-1|[1-9][0-9]*)$ || ! "$seed" =~ $int ]]; then
+    echo "usage: sim_scepcal_run.sh INPUT OUTPUT SKIP NEVENTS(-1 or >=1) SEED [extra]; got '$input' '$output' '$skip' '$nevents' '$seed'"
     exit 1
 fi
 

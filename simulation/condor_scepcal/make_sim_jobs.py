@@ -46,6 +46,8 @@ def main():
 
     if bool(args.events_per_file) != bool(args.events_per_job):
         ap.error("--events-per-file and --events-per-job go together")
+    if args.events_per_job is not None and args.events_per_job < 1:
+        ap.error("--events-per-job must be >= 1")
 
     lines = []
     for inp in args.input:
