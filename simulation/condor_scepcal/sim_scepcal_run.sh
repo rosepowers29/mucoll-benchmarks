@@ -13,6 +13,8 @@
 # Needs scepcal_tar.tar.gz (make_scepcal_tar.sh) next to it.
 
 echo "$HOSTNAME"
+# timings differ a lot between worker nodes; record which CPU this ran on
+echo "CPU: $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2-), $(nproc) cores visible"
 echo "<<<Singularity ENVIRONMENT:" $SINGULARITY_NAME
 input="$PWD/$(basename "$1")"; output=$2; skip=$3; nevents=$4; seed=$5
 shift 5
